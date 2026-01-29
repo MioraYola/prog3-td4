@@ -3,7 +3,7 @@
 public class DishIngredient {
     private Dish dish;
     private Ingredient ingredient;
-    private Double quantity;
+    private int quantity;
     private Unit unit;
 
     public Ingredient getIngredient() {
@@ -14,11 +14,11 @@ public class DishIngredient {
         this.ingredient = ingredient;
     }
 
-    public Double getQuantity() {
+    public int getQuantity() {
         return quantity;
     }
 
-    public void setQuantity(Double quantity) {
+    public void setQuantity(int quantity) {
         this.quantity = quantity;
     }
 

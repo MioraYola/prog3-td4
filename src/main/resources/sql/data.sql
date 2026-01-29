@@ -43,3 +43,6 @@ values (1, 1, 1, 0.2, 'KG'),
        (3, 2, 3, 1.0, 'KG'),
        (4, 4, 4, 0.3, 'KG'),
        (5, 4, 5, 0.2, 'KG');
+
+insert into "order" (id, reference, creation_datetime, oderstatut, ordertype)
+values (1,"ORD001",2025-06-01, "DELIVERED", "TAKE_AWAY" ); 

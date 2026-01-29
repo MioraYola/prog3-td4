@@ -1,22 +1,29 @@
 import java.time.Instant;
 import java.util.List;
-import java.util.Objects;
+
 
 public class Order {
     private Integer id;
     private String reference;
     private Instant creationDatetime;
-    private List<DishOrder> dishOrders;
+    private List<DishOrder> dishOrderList;
+    private OrderStatutEnum orderStatut; 
+    private OrderTypeEnum orderType; 
 
-    @Override
-    public boolean equals(Object o) {
-        if (!(o instanceof Order order)) return false;
-        return Objects.equals(id, order.id) && Objects.equals(reference, order.reference) && Objects.equals(creationDatetime, order.creationDatetime) && Objects.equals(dishOrders, order.dishOrders);
+    public OrderStatutEnum getOrderStatut() {
+        return orderStatut;
     }
 
-    @Override
-    public int hashCode() {
-        return Objects.hash(id, reference, creationDatetime, dishOrders);
+    public void setOrderStatut(OrderStatutEnum orderStatut) {
+        this.orderStatut = orderStatut;
+    }
+
+    public OrderTypeEnum getOrderType() {
+        return orderType;
+    }
+
+    public void setOrderType(OrderTypeEnum orderType) {
+        this.orderType = orderType;
     }
 
     public Integer getId() {
@@ -43,11 +50,80 @@ public class Order {
         this.creationDatetime = creationDatetime;
     }
 
-    public List<DishOrder> getDishOrders() {
-        return dishOrders;
+    public List<DishOrder> getDishOrderList() {
+        return dishOrderList;
     }
 
-    public void setDishOrders(List<DishOrder> dishOrders) {
-        this.dishOrders = dishOrders;
+    public void setDishOrderList(List<DishOrder> dishOrderList) {
+        this.dishOrderList = dishOrderList;
     }
+
+    
+
+    @Override
+    public String toString() {
+        return "Order [id=" + id + ", reference=" + reference + ", creationDatetime=" + creationDatetime
+                + ", dishOrderList=" + dishOrderList + ", orderStatut=" + orderStatut + ", orderType=" + orderType
+                + "]";
+    }
+
+    Double getTotalAmountWithoutVat() {
+        throw new RuntimeException("Not implemented");
+    }
+
+    Double getTotalAmountWithVat() {
+        throw new RuntimeException("Not implemented");
+    }
+
+    @Override
+    public int hashCode() {
+        final int prime = 31;
+        int result = 1;
+        result = prime * result + ((id == null) ? 0 : id.hashCode());
+        result = prime * result + ((reference == null) ? 0 : reference.hashCode());
+        result = prime * result + ((creationDatetime == null) ? 0 : creationDatetime.hashCode());
+        result = prime * result + ((dishOrderList == null) ? 0 : dishOrderList.hashCode());
+        result = prime * result + ((orderStatut == null) ? 0 : orderStatut.hashCode());
+        result = prime * result + ((orderType == null) ? 0 : orderType.hashCode());
+        return result;
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj)
+            return true;
+        if (obj == null)
+            return false;
+        if (getClass() != obj.getClass())
+            return false;
+        Order other = (Order) obj;
+        if (id == null) {
+            if (other.id != null)
+                return false;
+        } else if (!id.equals(other.id))
+            return false;
+        if (reference == null) {
+            if (other.reference != null)
+                return false;
+        } else if (!reference.equals(other.reference))
+            return false;
+        if (creationDatetime == null) {
+            if (other.creationDatetime != null)
+                return false;
+        } else if (!creationDatetime.equals(other.creationDatetime))
+            return false;
+        if (dishOrderList == null) {
+            if (other.dishOrderList != null)
+                return false;
+        } else if (!dishOrderList.equals(other.dishOrderList))
+            return false;
+        if (orderStatut != other.orderStatut)
+            return false;
+        if (orderType != other.orderType)
+            return false;
+        return true;
+    }
+
+
+    
 }

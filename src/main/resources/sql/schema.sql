@@ -77,3 +77,6 @@ create table if not exists dish_order
     id_dish  int references dish (id),
     quantity int
 );
+
+alter table "order" add column oderStatut VARCHAR(25);
+alter table "order" add column orderType varchar(25); 

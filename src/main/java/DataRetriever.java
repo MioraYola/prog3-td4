@@ -1,10 +1,140 @@
 import java.sql.*;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.w3c.dom.ranges.RangeException;
+
 public class DataRetriever {
+
+    Order findOrderByReference(String reference) {
+        DBConnection dbConnection = new DBConnection();
+        try (Connection connection = dbConnection.getConnection()) {
+            PreparedStatement preparedStatement = connection.prepareStatement("""
+                    select id, reference, creation_datetime, oderstatut, ordertype from "order" where reference like ?""");
+            preparedStatement.setString(1, reference);
+            ResultSet resultSet = preparedStatement.executeQuery();
+            if (resultSet.next()) {
+                Order order = new Order();
+                Integer idOrder = resultSet.getInt("id");
+                order.setId(idOrder);
+                order.setReference(resultSet.getString("reference"));
+                order.setCreationDatetime(resultSet.getTimestamp("creation_datetime").toInstant());
+               String typeStr = resultSet.getString("ordertype");
+                    if (typeStr != null) {
+                    order.setOrderType(OrderTypeEnum.valueOf(typeStr));
+                }
+                String statusStr = resultSet.getString("orderstatut");
+                    if (statusStr != null) {
+                    order.setOrderStatut(OrderStatutEnum.valueOf(statusStr));
+                }
+                order.setDishOrderList(findDishOrderByIdOrder(idOrder));
+                return order;
+            }
+            throw new RuntimeException("Order not found with reference " + reference);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    Order saveOrder(Order orderToSave){
+        DBConnection dbConnection = new DBConnection();
+        try (Connection connection = dbConnection.getConnection()) {
+
+            for(DishOrder dishOrder : orderToSave.getDishOrderList()){
+                int orderQuantity = dishOrder.getQuantity();
+                for (DishIngredient dishIngredient : dishOrder.getDish().getDishIngredients()){
+                    Ingredient ingredient = dishIngredient.getIngredient();
+
+                    StockValue stockValue = ingredient.getStockValueAt(Instant.now());
+                    if(stockValue == null){
+                        throw new RuntimeException(
+                            "On n'a pas cet ingrédient en stock " + ingredient.getName()
+                        );
+                    }
+
+                    int requiredQuantity = dishIngredient.getQuantity()*orderQuantity; 
+                    if(stockValue.getQuantity()<requiredQuantity){
+                        throw new RuntimeException(
+                            "l'ingrédient suivant est manquant " +ingredient.getName()
+                        );
+                    }
+                }
+            }
+            if (orderToSave.getId()==null) {
+                PreparedStatement preparedStatement = connection.prepareStatement("""
+                        insert into "order" (reference, creation_datetime, oderstatut, ordertype)
+                        values(?,?,?,?)
+                        returning id
+                        """);
+                        preparedStatement.setString(1,orderToSave.getReference() );
+                        preparedStatement.setTimestamp(2, Timestamp.from(orderToSave.getCreationDatetime()) );
+                        preparedStatement.setString(3, orderToSave.getOrderType() != null ? orderToSave.getOrderType().name() : null);
+                        preparedStatement.setString(4, orderToSave.getOrderStatut() != null ? orderToSave.getOrderStatut().name() : null);
+                        ResultSet resultset = preparedStatement.executeQuery();
+                        if(resultset.next()){
+                            orderToSave.setId(resultset.getInt("id"));
+                        }else{
+                            PreparedStatement checkStatus = connection.prepareStatement("""
+                                    select odersatus from "order" where id like ? 
+                            """);
+                            checkStatus.setInt(1, orderToSave.getId());
+                            ResultSet rs = checkStatus.executeQuery();
+                            if(rs.next()){
+                                OrderStatutEnum currentStatus = OrderStatutEnum.valueOf(rs.getString("orderStatut")); 
+                                if(currentStatus == OrderStatutEnum.DELIVERED){
+                                    throw new RuntimeException("Impossible de modifier une commande déjà livrée ")
+                                }
+                            }
+                        }
+            } else {
+                PreparedStatement preparedStatement = connection.prepareStatement("""
+                        update "order"
+                        set reference = ? , creation_datetime = ? , oderstatut = ?, ordertype =? 
+                        wher id = ? 
+                """);
+                preparedStatement.setString(1, orderToSave.getReference());
+                preparedStatement.setTimestamp(2, Timestamp.from(orderToSave.getCreationDatetime()));
+                preparedStatement.setString(3, orderToSave.getOrderType() != null ? orderToSave.getOrderType().name() : null);
+                preparedStatement.setString(4, orderToSave.getOrderStatut() != null ? orderToSave.getOrderStatut().name() : null);
+                preparedStatement.setInt(5, orderToSave.getId());
+
+                preparedStatement.executeUpdate(); 
+            }       
+            return orderToSave; 
+        } catch (SQLException e) {
+           throw new RuntimeException(e);
+        }
+    }
+
+    private List<DishOrder> findDishOrderByIdOrder(Integer idOrder) {
+        DBConnection dbConnection = new DBConnection();
+        Connection connection = dbConnection.getConnection();
+        List<DishOrder> dishOrders = new ArrayList<>();
+        try {
+            PreparedStatement preparedStatement = connection.prepareStatement(
+                    """
+                            select id, id_dish, quantity from dish_order where dish_order.id_order = ?
+                            """);
+            preparedStatement.setInt(1, idOrder);
+            ResultSet resultSet = preparedStatement.executeQuery();
+            while (resultSet.next()) {
+                Dish dish = findDishById(resultSet.getInt("id_dish"));
+                DishOrder dishOrder = new DishOrder();
+                dishOrder.setId(resultSet.getInt("id"));
+                dishOrder.setQuantity(resultSet.getInt("quantity"));
+                dishOrder.setDish(dish);
+                dishOrders.add(dishOrder);
+            }
+            dbConnection.closeConnection(connection);
+            return dishOrders;
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     Dish findDishById(Integer id) {
         DBConnection dbConnection = new DBConnection();
         Connection connection = dbConnection.getConnection();
